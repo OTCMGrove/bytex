@@ -10,6 +10,11 @@ change public APIs; a patch version only fixes.
 The 0.11.0 candidate below is awaiting review and owner acceptance; it has not
 been published.
 
+### Added
+
+- `StochasticRelativeStrengthIndex` (factory name `STOCHRSI`): the unsmoothed 0–100 position of the Wilder
+  RSI inside its own range over a separate lookback. A flat range reads 50.
+
 ## [0.11.0] - Unreleased
 
 ### Changed

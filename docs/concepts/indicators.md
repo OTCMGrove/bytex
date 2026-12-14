@@ -6,7 +6,10 @@ received), `HasInputs`, `Reset()`, and its values. A period below one is
 refused by the constructor, and `IsInitialized` means the value is the one the
 textbook defines - an indicator built from other averages waits for those to
 fill rather than reporting a value that is still settling. ADX is seeded the
-way Wilder defined it, so its first value is on bar 2N-1.
+way Wilder defined it, so its first value is on bar 2N-1. Stochastic RSI (factory name `STOCHRSI`, keys
+`period` for the RSI and `range` for the lookback, both default 14) ranks the latest Wilder RSI inside
+its own range of the last `range` readings, unsmoothed; only initialized RSI readings enter the range, so
+its first value is on input `period + range`, it reads 0 until then, and a flat range reads 50.
 
 | Name | Class | Values |
 |---|---|---|
@@ -17,6 +20,7 @@ way Wilder defined it, so its first value is on bar 2N-1.
 | HMA | `HullMovingAverage(period)` | `Value` |
 | VWAP | `VolumeWeightedAveragePrice()` | `Value` (resets daily) |
 | RSI | `RelativeStrengthIndex(period)` | `Value` 0–100 |
+| Stochastic RSI | `StochasticRelativeStrengthIndex(rsiPeriod, rangePeriod)` | `Value` 0–100 |
 | MACD | `MovingAverageConvergenceDivergence(fast, slow, signal)` | `Value`, `Signal`, `Histogram` |
 | ROC | `RateOfChange(period)` | `Value` (%) |
 | Stochastics | `Stochastics(k, d)` | `ValueK`, `ValueD` |

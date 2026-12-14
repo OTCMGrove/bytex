@@ -72,6 +72,72 @@ public sealed class RelativeStrengthIndex : Indicator
 }
 
 /// <summary>
+/// Stochastic RSI: where the latest Wilder RSI sits inside its own range over the last <c>rangePeriod</c> readings,
+/// <c>100 * (RSI - lowest RSI) / (highest RSI - lowest RSI)</c>. This is the unsmoothed value on a 0–100 scale.
+/// </summary>
+/// <remarks>
+/// Only initialized RSI readings enter the range window, so the first value arrives on input
+/// <c>rsiPeriod + rangePeriod</c> and <see cref="Indicator.IsInitialized"/> turns true there; until then
+/// <see cref="Value"/> stays 0. A window in which the RSI has not moved reads 50, the middle, as
+/// <see cref="Stochastics"/> does for a flat range.
+/// </remarks>
+public sealed class StochasticRelativeStrengthIndex : Indicator
+{
+    /// <summary>The RSI period this indicator is conventionally used with.</summary>
+    public const int DefaultRsiPeriod = 14;
+
+    /// <summary>The range lookback this indicator is conventionally used with.</summary>
+    public const int DefaultRangePeriod = 14;
+
+    /// <summary>The reading when the RSI range is flat: the RSI is neither at a high nor at a low, so it reads as the middle.</summary>
+    private const decimal NeutralValue = 50m;
+
+    private readonly RelativeStrengthIndex _rsi;
+    private readonly RollingWindow _window;
+
+    public StochasticRelativeStrengthIndex(int rsiPeriod = DefaultRsiPeriod, int rangePeriod = DefaultRangePeriod, PriceType priceType = PriceType.Last)
+        : base($"STOCHRSI({rsiPeriod},{rangePeriod})", priceType)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(rsiPeriod, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(rangePeriod, 1);
+        _rsi = new RelativeStrengthIndex(rsiPeriod);
+        _window = new RollingWindow(rangePeriod);
+    }
+
+    /// <summary>Value in the range 0–100.</summary>
+    public decimal Value { get; private set; }
+
+    public override void UpdateRaw(decimal value)
+    {
+        _rsi.UpdateRaw(value);
+        HasInputs = true;
+        if (!_rsi.IsInitialized)
+        {
+            return;
+        }
+
+        _window.Add(_rsi.Value);
+        if (!_window.IsFull)
+        {
+            return;
+        }
+
+        decimal lowest = _window.Min();
+        decimal range = _window.Max() - lowest;
+        Value = range == 0m ? NeutralValue : (_rsi.Value - lowest) / range * Scales.Percent;
+        IsInitialized = true;
+    }
+
+    public override void Reset()
+    {
+        base.Reset();
+        _rsi.Reset();
+        _window.Clear();
+        Value = 0m;
+    }
+}
+
+/// <summary>
 /// Moving average convergence/divergence.
 /// </summary>
 public sealed class MovingAverageConvergenceDivergence : Indicator

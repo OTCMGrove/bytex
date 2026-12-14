@@ -144,6 +144,8 @@ public class IndicatorContractTests
     // One extra bar, because the first one only provides the reference price.
     [InlineData("RSI", "period=5", 6)]
     [InlineData("ROC", "period=5", 6)]
+    // The RSI's own warm-up first, then a full range of its readings: 3 + 4 inputs.
+    [InlineData("STOCHRSI", "period=3;range=4", 7)]
     [InlineData("AROON", "period=5", 6)]
     // Cumulative indicators are usable from the first bar.
     [InlineData("VWAP", "", 1)]
