@@ -6,7 +6,10 @@ received), `HasInputs`, `Reset()`, and its values. A period below one is
 refused by the constructor, and `IsInitialized` means the value is the one the
 textbook defines - an indicator built from other averages waits for those to
 fill rather than reporting a value that is still settling. ADX is seeded the
-way Wilder defined it, so its first value is on bar 2N-1.
+way Wilder defined it, so its first value is on bar 2N-1. KAMA is seeded with the mean of its first
+`lookback` inputs (its value until then is the mean so far) and adapts from the next input, which is
+when it becomes initialized; its factory keys are `period` (the lookback, default 10), `fast`
+(default 2) and `slow` (default 30).
 
 | Name | Class | Values |
 |---|---|---|
@@ -15,6 +18,7 @@ way Wilder defined it, so its first value is on bar 2N-1.
 | WMA | `WeightedMovingAverage(period)` | `Value` |
 | DEMA | `DoubleExponentialMovingAverage(period)` | `Value` |
 | HMA | `HullMovingAverage(period)` | `Value` |
+| KAMA | `KaufmanAdaptiveMovingAverage(lookback, fast, slow)` | `Value`, `Efficiency` |
 | VWAP | `VolumeWeightedAveragePrice()` | `Value` (resets daily) |
 | RSI | `RelativeStrengthIndex(period)` | `Value` 0–100 |
 | MACD | `MovingAverageConvergenceDivergence(fast, slow, signal)` | `Value`, `Signal`, `Histogram` |

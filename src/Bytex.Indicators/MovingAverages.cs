@@ -188,6 +188,91 @@ public sealed class HullMovingAverage : MovingAverage
 }
 
 /// <summary>
+/// Kaufman's adaptive moving average (KAMA). The smoothing constant follows the efficiency ratio: the absolute net
+/// change over the lookback divided by the sum of the absolute one-step changes over it. A straight path (ratio 1)
+/// smooths with the fast EMA constant and a path that goes nowhere (ratio 0) with the slow one. The interpolated
+/// constant is squared before it is applied to the gap between the price and the previous KAMA.
+/// </summary>
+/// <remarks>
+/// The first <c>lookback</c> inputs seed the average: until then <see cref="Value"/> is the mean of the inputs seen so
+/// far, and on the <c>lookback</c>-th it is the mean of the first window. The adaptive update starts on the next input,
+/// the first one for which a full window of <c>lookback</c> changes exists, and <see cref="Indicator.IsInitialized"/>
+/// turns true there. A path that has not moved at all has efficiency 0.
+/// </remarks>
+public sealed class KaufmanAdaptiveMovingAverage : Indicator
+{
+    /// <summary>The lookback this indicator is conventionally used with.</summary>
+    public const int DefaultLookback = 10;
+
+    /// <summary>The fast EMA period this indicator is conventionally used with.</summary>
+    public const int DefaultFastPeriod = 2;
+
+    /// <summary>The slow EMA period this indicator is conventionally used with.</summary>
+    public const int DefaultSlowPeriod = 30;
+
+    private readonly decimal _fast;
+    private readonly decimal _slow;
+    private readonly RollingWindow _prices;
+    private readonly RollingWindow _changes;
+    private decimal _last;
+
+    public KaufmanAdaptiveMovingAverage(int lookback = DefaultLookback, int fastPeriod = DefaultFastPeriod, int slowPeriod = DefaultSlowPeriod, PriceType priceType = PriceType.Last)
+        : base($"KAMA({lookback},{fastPeriod},{slowPeriod})", priceType)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lookback, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(fastPeriod, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(slowPeriod, fastPeriod);
+        Lookback = lookback;
+        _fast = 2m / (fastPeriod + 1);
+        _slow = 2m / (slowPeriod + 1);
+        _prices = new RollingWindow(lookback + 1);
+        _changes = new RollingWindow(lookback);
+    }
+
+    public int Lookback { get; }
+
+    public decimal Value { get; private set; }
+
+    /// <summary>The efficiency ratio of the latest update, from 0 (no net progress) to 1 (a straight line); 0 before the first adaptive update.</summary>
+    public decimal Efficiency { get; private set; }
+
+    public override void UpdateRaw(decimal value)
+    {
+        if (HasInputs)
+        {
+            _changes.Add(Math.Abs(value - _last));
+        }
+
+        _last = value;
+        _prices.Add(value);
+        HasInputs = true;
+
+        if (_prices.Count <= Lookback)
+        {
+            // Seeding: the mean of the first window, so the value on the lookback-th input is the seed itself.
+            Value = _prices.Average;
+            return;
+        }
+
+        decimal path = _changes.Sum;
+        Efficiency = path == 0m ? 0m : Math.Abs(value - _prices.Oldest) / path;
+        decimal smoothing = Efficiency * (_fast - _slow) + _slow;
+        Value += smoothing * smoothing * (value - Value);
+        IsInitialized = true;
+    }
+
+    public override void Reset()
+    {
+        base.Reset();
+        _prices.Clear();
+        _changes.Clear();
+        _last = 0m;
+        Value = 0m;
+        Efficiency = 0m;
+    }
+}
+
+/// <summary>
 /// Volume-weighted average price, reset at the start of each day (UTC).
 /// </summary>
 public sealed class VolumeWeightedAveragePrice : Indicator

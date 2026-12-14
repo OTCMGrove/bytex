@@ -10,6 +10,11 @@ change public APIs; a patch version only fixes.
 The 0.11.0 candidate below is awaiting review and owner acceptance; it has not
 been published.
 
+### Added
+
+- `KaufmanAdaptiveMovingAverage` (KAMA, factory name `KAMA`): an adaptive moving average whose smoothing
+  constant follows the efficiency ratio of the lookback. Seeded with the mean of the first window.
+
 ## [0.11.0] - Unreleased
 
 ### Changed

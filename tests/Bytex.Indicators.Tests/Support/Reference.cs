@@ -95,6 +95,44 @@ internal static class Reference
     }
 
     /// <summary>
+    /// Kaufman's adaptive moving average, recomputed from the definition at every index. The first value is the mean of
+    /// the first <paramref name="lookback"/> inputs, defined from index lookback - 1; every later one moves the previous value
+    /// by sc * (x - previous), sc = (ER * (2 / (fast + 1) - 2 / (slow + 1)) + 2 / (slow + 1))^2.
+    /// </summary>
+    public static decimal?[] Kama(IReadOnlyList<decimal> x, int lookback, int fastPeriod, int slowPeriod)
+    {
+        decimal fast = 2m / (fastPeriod + 1);
+        decimal slow = 2m / (slowPeriod + 1);
+        decimal?[] result = new decimal?[x.Count];
+        for (int i = lookback - 1; i < x.Count; i++)
+        {
+            if (i == lookback - 1)
+            {
+                decimal sum = 0m;
+                for (int j = 0; j < lookback; j++)
+                {
+                    sum += x[j];
+                }
+
+                result[i] = sum / lookback;
+                continue;
+            }
+
+            decimal path = 0m;
+            for (int j = i - lookback + 1; j <= i; j++)
+            {
+                path += Math.Abs(x[j] - x[j - 1]);
+            }
+
+            decimal er = path == 0m ? 0m : Math.Abs(x[i] - x[i - lookback]) / path;
+            decimal sc = (er * (fast - slow) + slow) * (er * (fast - slow) + slow);
+            result[i] = result[i - 1] + sc * (x[i] - result[i - 1]);
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Wilder RSI: the first average gain/loss is the simple mean of the first N changes, later ones are
     /// smoothed as (previous * (N - 1) + current) / N. No losses at all gives 100.
     /// </summary>
