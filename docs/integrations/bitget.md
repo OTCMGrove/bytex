@@ -57,6 +57,11 @@ The family is selected by `productType` on the client configuration, and a **mar
 choice — because this venue makes `marginMode` a required field on every derivative
 order. A client that did not know it could not place one at all.
 
+For paper trading on live public prices, `examples/configs/sandbox-bitget-ema-cross.json` pairs this data
+client with the sandbox execution client for spot BTCUSDT: the EMA crossover strategy, simulated fills and no
+credentials. Run it with
+`bytex --plugins ./plugins run --config examples/configs/sandbox-bitget-ema-cross.json`.
+
 ## Hosts
 
 | | Address |
